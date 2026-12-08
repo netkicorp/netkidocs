@@ -469,10 +469,6 @@ if result.isSuccessful() {
 | `CAMERA_PERMISSION_DENIED` | The user refused camera permission, so the flow cannot continue |
 | `UNEXPECTED_ERROR` | An unexpected error occurred |
 
-Camera permission is required and is requested at the start of the identification flow from 13.2.0.
-If the user refuses it, the flow closes and reports `CAMERA_PERMISSION_DENIED` through
-`onCaptureIdentificationCancelled`.
-
 ---
 
 ## API Reference
@@ -717,10 +713,6 @@ enum PictureType {
 | `CONFIGURATION_ERROR` | SDK configuration error |
 | `CAMERA_PERMISSION_DENIED` | The user refused camera permission, so the flow cannot continue |
 | `UNEXPECTED_ERROR` | An unexpected error occurred |
-
-Camera permission is required and is requested at the start of the identification flow from 13.2.0.
-If the user refuses it, the flow closes and reports `CAMERA_PERMISSION_DENIED` through
-`onCaptureIdentificationCancelled`.
 
 #### AdditionalDataField
 
