@@ -9,7 +9,7 @@ This changelog covers the OnboardID mobile SDKs and their published packages:
 | Platform | Package | Registry |
 |----------|---------|----------|
 | Android | `com.netki:netkisdk` | [Maven Central](https://central.sonatype.com/artifact/com.netki/netkisdk) |
-| iOS | `NetkiSDK` | [CocoaPods](https://cocoapods.org/pods/NetkiSDK) |
+| iOS | `NetkiSDK` | [onboardid-pod](https://github.com/netkicorp/onboardid-pod/releases) (CocoaPods up to 13.1.0) |
 | Flutter | `netki_sdk` | [pub.dev](https://pub.dev/packages/netki_sdk) |
 | React Native | `@netki/netki-mobilesdk` | [npm](https://www.npmjs.com/package/@netki/netki-mobilesdk) |
 
@@ -18,6 +18,61 @@ their end users are listed here.
 
 > **Note on versioning:** Starting with **12.0.0**, every platform ships as a single self-contained
 > artifact published to its public registry (see the [Scope](#scope) table above).
+
+---
+
+## [13.2.0] - 2026-12-08
+
+### Added
+- **Verifications can record where they took place.** When location is enabled for your business,
+  the SDK asks the person once, at the start of the verification, and attaches a single reading to
+  what it submits. It is off unless we enable it for you, and **declining never interrupts the
+  verification** — it carries on exactly as before, just without a location. If your app already
+  supplies coordinates itself, that value is used and the person is not asked at all.
+  (Android + iOS)
+
+### Changed
+- **Refusing the camera now tells your app why.** Camera access is required. If the person
+  declines it, the verification closes and reports `CAMERA_PERMISSION_DENIED`, so you can show them
+  something useful. (Android + iOS)
+- **iOS asks for the camera earlier.** The camera request now happens as the verification opens,
+  alongside the location request, rather than when the camera screen appears. Nothing in your
+  integration changes; people simply see the prompt a moment sooner.
+- **iOS is installed from its own repository.** CocoaPods stopped accepting new submissions on
+  2 December 2026, so from this version the SDK is published to
+  [onboardid-pod](https://github.com/netkicorp/onboardid-pod/releases) and installed by tag. See
+  the upgrade notes below. Versions up to 13.1.0 remain on CocoaPods and keep working.
+- **Android apps inherit two location permissions.** `ACCESS_COARSE_LOCATION` and
+  `ACCESS_FINE_LOCATION` are declared by the SDK, so they appear on your Play Store listing even if
+  location is not enabled for your business. You can remove them — see below. (Android)
+
+### Upgrading from 13.1.x
+- **iOS — change how you install the SDK.** Replace the version line in your `Podfile` with the
+  release tag:
+
+  ```ruby
+  pod 'NetkiSDK', :git => 'https://github.com/netkicorp/onboardid-pod.git', :tag => '13.2.0'
+  ```
+
+  Upgrading later means changing the tag. If your `Podfile` names any sources of its own, keep
+  `source 'https://cdn.cocoapods.org/'` among them, or every *other* pod in your project stops
+  resolving.
+- **iOS — add a location description if location is enabled for you.** Add
+  `NSLocationWhenInUseUsageDescription` to your `Info.plist`. Without it the SDK skips location
+  rather than asking, and your app is not affected in any other way.
+- **Android — remove the location permissions if you do not want them.** Add to your
+  `AndroidManifest.xml`:
+
+  ```xml
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+  ```
+
+  This requires `xmlns:tools="http://schemas.android.com/tools"` on the `<manifest>` element. With
+  them removed the SDK never asks for location and the verification is unaffected.
+- **Declare location in your store listings if it is enabled for you.** Location becomes a new data
+  category for your app: update your Play Data Safety form and your App Store Connect App Privacy
+  details.
 
 ---
 
