@@ -13,6 +13,7 @@ To get up and running, complete the [Installation](#installation) and [Core Inte
 ## Table of Contents
 
 - [Requirements](#requirements)
+  - [Location permissions](#location-permissions)
 - [Installation](#installation)
 - [Core Integration](#core-integration)
 - [Optional Features](#optional-features)
@@ -36,6 +37,22 @@ Add the following permissions to your `AndroidManifest.xml`:
 <uses-permission android:name="android.permission.CAMERA" />
 <uses-permission android:name="android.permission.INTERNET" />
 ```
+
+### Location permissions
+
+From 13.2.0 the SDK declares `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`. Manifest merge
+adds them to your app, so they appear on your Play Store listing even if your business never uses
+geolocation. You do not need to declare them yourself.
+
+If you do not want them in your app, remove them during merge:
+
+```xml
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+```
+
+That requires `xmlns:tools="http://schemas.android.com/tools"` on the `<manifest>` element. With the
+permissions removed the SDK simply never asks for location, and the flow is unaffected.
 
 ## Installation
 
@@ -292,11 +309,25 @@ OnBoardId.setClientGuid("your-unique-identifier")
 
 #### Geolocation
 
-Capture the user's location with the transaction:
+From 13.2.0 the SDK can collect the location itself. When your business has geolocation enabled, it
+asks for location permission once at the start of the identification flow — immediately after the
+camera prompt — and attaches a single fix to the submitted transaction.
+
+The feature is off by default and enabled per business in the backend. If it is not enabled, the SDK
+never asks for location and never collects it.
+
+**Refusing location never blocks, delays, or fails the flow.** The user continues as normal and the
+transaction is submitted without coordinates.
+
+You can still supply the coordinates yourself. A value set before the flow starts takes precedence,
+and the SDK will not prompt:
 
 ```kotlin
 OnBoardId.setLocation(lat = "37.7749", lon = "-122.4194")
 ```
+
+**Privacy declaration:** if your business uses geolocation, declare location collection in your Play
+Data Safety form.
 
 #### Liveness Detection
 
@@ -397,6 +428,7 @@ if (result.isSuccessful()) {
 | `USER_CANCEL_IDENTIFICATION` | User cancelled the identification flow |
 | `TRANSACTION_NOT_FOUND` | Transaction ID does not exist |
 | `CONFIGURATION_ERROR` | SDK configuration error |
+| `CAMERA_PERMISSION_DENIED` | The user refused camera permission, so the flow cannot continue |
 | `UNEXPECTED_ERROR` | An unexpected error occurred |
 
 ---
@@ -418,7 +450,7 @@ if (result.isSuccessful()) {
 | `confirmSecurityCode(phoneNumber, code)` | ResultInfo | Verify SMS code. Suspend function. |
 | `setBusinessMetadata(metadata)` | Unit | Attach custom metadata to the transaction. |
 | `setClientGuid(clientGuid)` | Unit | Set custom identifier for the transaction. |
-| `setLocation(lat, lon)` | Unit | Set user geolocation. |
+| `setLocation(lat, lon)` | Unit | Supply the user's coordinates yourself. Takes precedence over SDK collection and suppresses the prompt. |
 | `setLivenessSettings(enabled)` | Unit | Enable/disable liveness detection. |
 | `getAvailableIdTypes()` | List\<IdType> | Get list of supported document types. |
 | `getAvailableCountries()` | List\<IdCountry> | Get list of supported countries. |
@@ -653,6 +685,7 @@ enum class PictureType(val type: String) {
 | `USER_CANCEL_IDENTIFICATION` | User cancelled the identification flow |
 | `TRANSACTION_NOT_FOUND` | Transaction ID does not exist |
 | `CONFIGURATION_ERROR` | SDK configuration error |
+| `CAMERA_PERMISSION_DENIED` | The user refused camera permission, so the flow cannot continue |
 | `UNEXPECTED_ERROR` | An unexpected error occurred |
 
 #### AdditionalDataField

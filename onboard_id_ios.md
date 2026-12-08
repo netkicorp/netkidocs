@@ -13,6 +13,8 @@ To get up and running, complete the [Installation](#installation) and [Core Inte
 ## Table of Contents
 
 - [Requirements](#requirements)
+  - [Location (13.2.0 and later)](#location-1320-and-later)
+  - [Scene configuration](#scene-configuration)
   - [ePassport (NFC)](#epassport-nfc)
 - [Installation](#installation)
 - [Core Integration](#core-integration)
@@ -42,6 +44,26 @@ Add the following keys to your `Info.plist`:
 ```
 
 That is everything the SDK needs to capture and verify identity documents.
+
+### Location (13.2.0 and later)
+
+If your business has geolocation enabled, add a location usage description as well:
+
+```xml
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Location is recorded with your identification</string>
+```
+
+The SDK checks for this key before asking. If it is missing, location is skipped and the flow runs
+normally — your app will not be terminated for a missing description. Businesses without geolocation
+enabled do not need the key at all.
+
+### Scene configuration
+
+Do not take over the scene's windows in your `SceneDelegate`. Setting properties such as
+`window.backgroundColor` on every activation — including when a system permission alert closes —
+can leave the identification screen blank, because the SDK's UI is presented inside your scene.
+Let SwiftUI or UIKit manage the window and style your own views instead.
 
 ### ePassport (NFC)
 
@@ -365,11 +387,26 @@ OnBoardId.shared.setClientGuid(clientGuid: "your-unique-identifier")
 
 #### Geolocation
 
-Capture the user's location with the transaction:
+From 13.2.0 the SDK can collect the location itself. When your business has geolocation enabled, it
+asks for location permission once at the start of the identification flow — immediately after the
+camera prompt — and attaches a single fix to the submitted transaction. It requires
+`NSLocationWhenInUseUsageDescription` in your `Info.plist` (see Requirements).
+
+The feature is off by default and enabled per business in the backend. If it is not enabled, the SDK
+never asks for location and never collects it.
+
+**Refusing location never blocks, delays, or fails the flow.** The user continues as normal and the
+transaction is submitted without coordinates.
+
+You can still supply the coordinates yourself. A value set before the flow starts takes precedence,
+and the SDK will not prompt:
 
 ```swift
 OnBoardId.shared.setLocation(lat: "37.7749", lon: "-122.4194")
 ```
+
+**Privacy declaration:** if your business uses geolocation, declare location collection in your App
+Privacy details on App Store Connect.
 
 #### Liveness Detection
 
@@ -417,6 +454,7 @@ if result.isSuccessful() {
 | `USER_CANCEL_IDENTIFICATION` | User cancelled the identification flow |
 | `TRANSACTION_NOT_FOUND` | Transaction ID does not exist |
 | `CONFIGURATION_ERROR` | SDK configuration error |
+| `CAMERA_PERMISSION_DENIED` | The user refused camera permission, so the flow cannot continue |
 | `UNEXPECTED_ERROR` | An unexpected error occurred |
 
 ---
@@ -437,7 +475,7 @@ if result.isSuccessful() {
 | `confirmSecurityCode(phoneNumber:securityCode:)` | ResultInfo | Verify SMS code. Async function. |
 | `setBusinessMetadata(businessMetadata:)` | Void | Attach custom metadata to the transaction. |
 | `setClientGuid(clientGuid:)` | Void | Set custom identifier for the transaction. |
-| `setLocation(lat:lon:)` | Void | Set user geolocation. |
+| `setLocation(lat:lon:)` | Void | Supply the user's coordinates yourself. Takes precedence over SDK collection and suppresses the prompt. |
 | `setLivenessSettings(enabled:)` | Void | Enable/disable liveness detection. |
 | `getAvailableIdTypes()` | [IdType] | Get list of supported document types. |
 | `getAvailableCountries()` | [IdCountry] | Get list of supported countries. |
@@ -661,6 +699,7 @@ enum PictureType {
 | `USER_CANCEL_IDENTIFICATION` | User cancelled the identification flow |
 | `TRANSACTION_NOT_FOUND` | Transaction ID does not exist |
 | `CONFIGURATION_ERROR` | SDK configuration error |
+| `CAMERA_PERMISSION_DENIED` | The user refused camera permission, so the flow cannot continue |
 | `UNEXPECTED_ERROR` | An unexpected error occurred |
 
 #### AdditionalDataField
