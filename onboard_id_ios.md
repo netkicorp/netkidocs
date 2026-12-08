@@ -119,10 +119,11 @@ typically have three separate App IDs — enable NFC on each).
 
 ### Step 1: Add the Dependency
 
-In your `Podfile`, add the Netki SDK:
+The SDK is distributed from its own artifact repository. In your `Podfile`, point at the release
+tag you want:
 
 ```ruby
-pod 'NetkiSDK', '~> {latest.version}'
+pod 'NetkiSDK', :git => 'https://github.com/netkicorp/onboardid-pod.git', :tag => '13.2.0'
 ```
 
 Then run:
@@ -131,24 +132,29 @@ Then run:
 pod install
 ```
 
-> **Note:** Replace `{latest.version}` with the current version. Check [CocoaPods](https://cocoapods.org/pods/NetkiSDK) for available versions.
+Upgrading means changing the `:tag`. Available releases are listed on
+[onboardid-pod](https://github.com/netkicorp/onboardid-pod/releases); prereleases are betas and are
+not intended for production.
 
-### CocoaPods spec source
+### Why a git tag rather than a version
 
 From **2 December 2026** CocoaPods Trunk stops accepting new Podspecs
-([announcement](https://blog.cocoapods.org/CocoaPods-Specs-Repo/)). Netki publishes to its own
-spec source as well, so add both to your `Podfile`:
+([announcement](https://blog.cocoapods.org/CocoaPods-Specs-Repo/)). From 13.2.0 the SDK is published
+to the `onboardid-pod` repository instead, so it is referenced by tag rather than resolved from a
+spec source.
+
+If your `Podfile` declares sources of its own, keep the CocoaPods CDN among them:
 
 ```ruby
 source 'https://cdn.cocoapods.org/'
-source 'https://github.com/netkicorp/Specs.git'
 ```
 
-> **Keep the first line.** CocoaPods only uses the CDN implicitly while a `Podfile` declares no
-> sources of its own. Adding ours without it drops the default, and every *other* pod in your
-> project stops resolving — with errors naming those pods rather than this change.
+> CocoaPods only uses the CDN implicitly while a `Podfile` declares no sources. Naming another
+> source without it drops the default, and every *other* pod in your project stops resolving — with
+> errors naming those pods rather than this change.
 
-Versions already on Trunk stay there and keep resolving, so existing builds are unaffected.
+**On 13.1.0 or earlier?** Those versions resolve from Trunk and keep working; `pod 'NetkiSDK', '~>
+13.1.0'` is still valid. Switch to the tag form when you move to 13.2.0 or later.
 
 #### If you are on 13.0.3 or earlier
 
