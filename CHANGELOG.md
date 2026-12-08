@@ -32,10 +32,9 @@ their end users are listed here.
   (Android + iOS)
 
 ### Changed
-- **Refusing the camera now tells your app why.** Camera access is required, and a refusal used to
-  end up as a blank screen on Android and an unexplained error on iOS. Both now close the
-  verification and report `CAMERA_PERMISSION_DENIED`, so you can show the person something useful.
-  (Android + iOS)
+- **Refusing the camera now tells your app why.** Camera access is required. If the person
+  declines it, the verification closes and reports `CAMERA_PERMISSION_DENIED`, so you can show them
+  something useful. (Android + iOS)
 - **iOS asks for the camera earlier.** The camera request now happens as the verification opens,
   alongside the location request, rather than when the camera screen appears. Nothing in your
   integration changes; people simply see the prompt a moment sooner.
@@ -61,11 +60,6 @@ their end users are listed here.
 - **iOS — add a location description if location is enabled for you.** Add
   `NSLocationWhenInUseUsageDescription` to your `Info.plist`. Without it the SDK skips location
   rather than asking, and your app is not affected in any other way.
-- **iOS — do not restyle the window your verification runs in.** If your app's scene delegate sets
-  properties such as `window.backgroundColor` each time the app becomes active, the verification
-  screen can come up blank once a permission prompt closes. This version adds prompts at the start
-  of the flow, so an app doing this may notice it for the first time here. Style your own views
-  instead.
 - **Android — remove the location permissions if you do not want them.** Add to your
   `AndroidManifest.xml`:
 
