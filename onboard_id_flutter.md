@@ -83,6 +83,17 @@ Add the following permissions to your `AndroidManifest.xml`:
 <uses-permission android:name="android.permission.INTERNET" />
 ```
 
+From 13.2.0 the SDK also declares `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`. Manifest
+merge adds them to your app, so they appear on your Play Store listing even if your business never
+uses geolocation. You do not need to declare them. To keep them out, remove them during merge:
+
+```xml
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+```
+
+That requires `xmlns:tools="http://schemas.android.com/tools"` on the `<manifest>` element.
+
 ## Installation
 
 ### Step 1: Add the Dependency
@@ -94,24 +105,34 @@ dependencies:
   netki_sdk: ^12.0.0
 ```
 
-### CocoaPods spec source
+### iOS: resolve NetkiSDK from the artifact repository
 
-From **2 December 2026** CocoaPods Trunk stops accepting new Podspecs
-([announcement](https://blog.cocoapods.org/CocoaPods-Specs-Repo/)). Netki publishes to its own
-spec source as well, so add both to your `Podfile`:
+The plugin depends on `NetkiSDK` on iOS, but a plugin podspec cannot name a git source — your app's
+`Podfile` has to. From 13.2.0 the SDK is distributed from the `onboardid-pod` repository rather than
+a CocoaPods spec source, so add it inside your `Runner` target:
+
+```ruby
+target 'Runner' do
+  use_frameworks!
+
+  pod 'NetkiSDK', :git => 'https://github.com/netkicorp/onboardid-pod.git', :tag => '13.2.0'
+
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+end
+```
+
+Without that line `pod install` fails to resolve the plugin's dependency. Upgrading means changing
+the `:tag`; releases are listed on
+[onboardid-pod](https://github.com/netkicorp/onboardid-pod/releases).
+
+If your `Podfile` declares sources of its own, keep the CocoaPods CDN among them:
 
 ```ruby
 source 'https://cdn.cocoapods.org/'
-source 'https://github.com/netkicorp/Specs.git'
 ```
 
-> **Keep the first line.** CocoaPods only uses the CDN implicitly while a `Podfile` declares no
-> sources of its own. Adding ours without it drops the default, and every *other* pod in your
-> project stops resolving — with errors naming those pods rather than this change.
-
-Versions already on Trunk stay there and keep resolving, so existing builds are unaffected.
-
-The plugin resolves `NetkiSDK` through CocoaPods on iOS, so the sources above apply to Flutter projects too.
+> CocoaPods only uses the CDN implicitly while a `Podfile` declares no sources. Naming another
+> source without it drops the default, and every *other* pod in your project stops resolving.
 
 Then run:
 
@@ -322,11 +343,31 @@ await NetkiSdk.instance.setClientGuid(clientGuid: 'your-unique-identifier');
 
 #### Geolocation
 
-Capture the user's location with the transaction:
+From 13.2.0 the SDK can collect the location itself. When your business has geolocation enabled, it
+asks for location permission once at the start of the identification flow — immediately after the
+camera prompt — and attaches a single fix to the submitted transaction. On iOS this needs
+`NSLocationWhenInUseUsageDescription` in `ios/Runner/Info.plist`:
+
+```xml
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Location is recorded with your identification</string>
+```
+
+The SDK checks for the key before asking, so a missing description skips location rather than
+terminating your app.
+
+The feature is off by default and enabled per business in the backend. **Refusing location never
+blocks, delays, or fails the flow.**
+
+You can still supply the coordinates yourself. A value set before the flow starts takes precedence,
+and the SDK will not prompt:
 
 ```dart
 await NetkiSdk.instance.setLocation(lat: '37.7749', lon: '-122.4194');
 ```
+
+**Privacy declaration:** if your business uses geolocation, declare location collection in your Play
+Data Safety form and your App Store Connect App Privacy details.
 
 #### Liveness Detection
 
@@ -376,6 +417,7 @@ if (result.isSuccessful) {
 | `ErrorType.USER_CANCEL_IDENTIFICATION` | User cancelled the identification flow |
 | `ErrorType.TRANSACTION_NOT_FOUND` | Transaction ID does not exist |
 | `ErrorType.CONFIGURATION_ERROR` | SDK configuration error |
+| `ErrorType.CAMERA_PERMISSION_DENIED` | The user refused camera permission, so the flow cannot continue |
 | `ErrorType.UNEXPECTED_ERROR` | An unexpected error occurred |
 
 ---
@@ -532,6 +574,7 @@ enum PictureType {
 | `USER_CANCEL_IDENTIFICATION` | User cancelled the identification flow |
 | `TRANSACTION_NOT_FOUND` | Transaction ID does not exist |
 | `CONFIGURATION_ERROR` | SDK configuration error |
+| `CAMERA_PERMISSION_DENIED` | The user refused camera permission, so the flow cannot continue |
 | `UNEXPECTED_ERROR` | An unexpected error occurred |
 
 #### AdditionalDataField
