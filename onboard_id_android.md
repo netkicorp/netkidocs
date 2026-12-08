@@ -326,18 +326,6 @@ and the SDK will not prompt:
 OnBoardId.setLocation(lat = "37.7749", lon = "-122.4194")
 ```
 
-Every submitted transaction records how the coordinates were, or were not, obtained:
-
-| Status | Meaning |
-|--------|---------|
-| `collected` | Permission granted and a fix was obtained |
-| `host_provided` | Your app supplied the coordinates via `setLocation()` |
-| `denied` | The user was asked and declined |
-| `unavailable` | Permission granted but no fix — location services off, provider error, or timeout |
-| `not_requested` | Geolocation is not enabled for the business, so nothing was asked |
-
-Only `denied` reflects a user decision; the rest are configuration or environment.
-
 **Privacy declaration:** if your business uses geolocation, declare location collection in your Play
 Data Safety form.
 
